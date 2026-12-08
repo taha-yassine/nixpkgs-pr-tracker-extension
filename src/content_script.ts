@@ -11,10 +11,10 @@ const branches = [
 const animationIntervals = new WeakMap<HTMLElement, number>();
 
 function getPrNumber(): string | null {
-  const prNumber = document
-    .querySelector('h1[data-component="PH_Title"]')
-    ?.parentNode?.childNodes[1]?.textContent?.replace("#", "");
-  return prNumber ?? null; 
+  const match = /^\/nixos\/nixpkgs\/pull\/(\d+)(?:\/|$)/i.exec(
+    window.location.pathname
+  );
+  return match?.[1] ?? null;
 }
 
 async function main() {
