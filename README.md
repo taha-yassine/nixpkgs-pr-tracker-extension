@@ -20,38 +20,26 @@ Based on [nixpkgs-tracker](https://github.com/ocfox/nixpkgs-tracker).
 
 - [pnpm](https://pnpm.io/installation)
 
-### Build
-
-1.  Install dependencies:
-    ```sh
-    pnpm install
-    ```
-2.  Build the extension for Chrome and Firefox:
-    ```sh
-    pnpm build
-    ```
-    This will create `content_script.js` in the `chrome` and `firefox` directories.
-
-### Watch for changes
-
-To automatically rebuild the extension when you make changes to the source code, you can use the `watch` script:
+### Install dependencies
 
 ```sh
-pnpm watch
+pnpm install
 ```
 
-### Install
+### Develop (with auto-reload)
 
-#### Chrome
+```sh
+pnpm dev          # Chrome
+pnpm dev:firefox  # Firefox
+```
 
-1.  Navigate to `chrome://extensions`.
-2.  Enable "Developer mode".
-3.  Click "Load unpacked".
-4.  Select the `dist/chrome` directory in this repository.
+This launches a browser with the extension pre-loaded and reloads automatically on changes.
 
-#### Firefox
+### Build & package
 
-1.  Navigate to `about:debugging`.
-2.  Click "This Firefox".
-3.  Click "Load Temporary Add-on...".
-4.  Select the `dist/firefox/manifest.json` file in this repository.
+```sh
+pnpm build          # .output/chrome-mv3
+pnpm build:firefox  # .output/firefox-mv3
+pnpm zip            # Zip for Chrome Web Store
+pnpm zip:firefox    # Zip for Firefox Add-ons
+```
