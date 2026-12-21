@@ -20,38 +20,53 @@ Based on [nixpkgs-tracker](https://github.com/ocfox/nixpkgs-tracker).
 
 - [pnpm](https://pnpm.io/installation)
 
-### Build
-
-1.  Install dependencies:
-    ```sh
-    pnpm install
-    ```
-2.  Build the extension for Chrome and Firefox:
-    ```sh
-    pnpm build
-    ```
-    This will create `content_script.js` in the `chrome` and `firefox` directories.
-
-### Watch for changes
-
-To automatically rebuild the extension when you make changes to the source code, you can use the `watch` script:
+### Install dependencies
 
 ```sh
-pnpm watch
+pnpm install
 ```
 
-### Install
+### Develop (with auto-reload)
 
-#### Chrome
+```sh
+pnpm dev          # Chrome
+pnpm dev:firefox  # Firefox
+```
 
-1.  Navigate to `chrome://extensions`.
-2.  Enable "Developer mode".
-3.  Click "Load unpacked".
-4.  Select the `dist/chrome` directory in this repository.
+This launches a browser with the extension pre-loaded and reloads automatically on changes.
 
-#### Firefox
+### Build & package
 
-1.  Navigate to `about:debugging`.
-2.  Click "This Firefox".
-3.  Click "Load Temporary Add-on...".
-4.  Select the `dist/firefox/manifest.json` file in this repository.
+```sh
+pnpm build          # .output/chrome-mv3
+pnpm build:firefox  # .output/firefox-mv3
+pnpm zip            # Zip for Chrome Web Store
+pnpm zip:firefox    # Zip for Firefox Add-ons
+```
+
+## Release
+
+Publishing a GitHub release automatically builds the extension, attaches the
+Chrome and Firefox packages to the release, and submits them to both browser
+stores using `wxt submit`. The release tag must match the version in
+`package.json` with an optional `v` prefix (for example `v0.1.4` for version
+`0.1.4`).
+
+Bump the version in `package.json` (for example with `pnpm version`), commit the
+change, and create the matching release tag. The publishing workflow verifies
+that `package.json` matches the release tag before uploading.
+
+Configure these GitHub Actions repository secrets before publishing a release:
+
+- `CHROME_PUBLISHER_ID`
+- `CHROME_CLIENT_ID`
+- `CHROME_CLIENT_SECRET`
+- `CHROME_REFRESH_TOKEN`
+- `FIREFOX_JWT_ISSUER`
+- `FIREFOX_JWT_SECRET`
+
+You can use `pnpm wxt submit init` locally to help configure store credentials,
+and `pnpm wxt submit --dry-run` to test submissions without publishing.
+
+Both stores review submissions asynchronously, so a successful workflow means
+the release was submitted, not necessarily that it is already publicly listed.

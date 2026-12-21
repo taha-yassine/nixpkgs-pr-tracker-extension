@@ -4,25 +4,18 @@
   "description": "Nixpkgs PR tracker browser extension.",
   "private": true,
   "scripts": {
-    "clean": "rm -rf dist",
-    "prebuild": "pnpm run clean && mkdir -p dist/chrome/options dist/firefox/options",
-    "build:js:chrome": "esbuild src/content_script.ts src/options/options.ts --bundle --outdir=dist/chrome --platform=browser",
-    "build:assets:chrome": "cp src/manifest.chrome.json dist/chrome/manifest.json && cp src/options/options.html dist/chrome/options/options.html && cp -r src/icons dist/chrome",
-    "build:chrome": "pnpm build:js:chrome && pnpm build:assets:chrome",
-    "build:js:firefox": "esbuild src/content_script.ts src/options/options.ts --bundle --outdir=dist/firefox --platform=browser",
-    "build:assets:firefox": "cp src/manifest.firefox.json dist/firefox/manifest.json && cp src/options/options.html dist/firefox/options/options.html && cp -r src/icons dist/firefox",
-    "build:firefox": "pnpm build:js:firefox && pnpm build:assets:firefox",
-    "build": "pnpm prebuild && pnpm build:chrome && pnpm build:firefox",
-    "package:chrome": "cd dist/chrome && zip -r ../$npm_package_name-$npm_package_version-chrome.zip .",
-    "package:firefox": "cd dist/firefox && zip -r ../$npm_package_name-$npm_package_version-firefox.zip .",
-    "package": "pnpm package:chrome && pnpm package:firefox",
-    "watch:js:chrome": "pnpm build:js:chrome -- --watch",
-    "watch:js:firefox": "pnpm build:js:firefox -- --watch",
-    "watch": "pnpm watch:js:chrome & pnpm watch:js:firefox"
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox",
+    "build": "wxt build",
+    "build:firefox": "wxt build -b firefox",
+    "zip": "wxt zip",
+    "zip:firefox": "wxt zip -b firefox",
+    "check:release-version": "node scripts/check-release-version.mjs",
+    "postinstall": "wxt prepare"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.246",
-    "esbuild": "^0.19.4",
-    "typescript": "^5.2.2"
+    "typescript": "^5.2.2",
+    "wxt": "^0.20.0"
   }
-} 
+}

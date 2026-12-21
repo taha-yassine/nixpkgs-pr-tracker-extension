@@ -1,4 +1,4 @@
-import { getPRDetails, isCommitInBranch } from "./github_api";
+import { getPRDetails, isCommitInBranch } from "@/utils/github_api";
 
 const branches = [
   "staging-next",
@@ -10,6 +10,14 @@ const branches = [
 
 const animationIntervals = new WeakMap<HTMLElement, number>();
 
+export default defineContentScript({
+  matches: ["https://github.com/*"],
+  main() {
+    run();
+    document.addEventListener("turbo:load", run);
+  },
+});
+
 function getPrNumber(): string | null {
   const match = /^\/nixos\/nixpkgs\/pull\/(\d+)(?:\/|$)/i.exec(
     window.location.pathname
@@ -17,7 +25,7 @@ function getPrNumber(): string | null {
   return match?.[1] ?? null;
 }
 
-async function main() {
+async function run() {
   const prUrlRegex = /https:\/\/github\.com\/(nixos|NixOS)\/nixpkgs\/pull\/\d+/;
   if (!prUrlRegex.test(window.location.href)) {
     return;
@@ -121,7 +129,9 @@ async function main() {
   }
 
   if (lastMergedBranch) {
-    pillsToProcess.forEach(({ pill }) => showSuccessState(pill, lastMergedBranch!));
+    pillsToProcess.forEach(({ pill }) =>
+      showSuccessState(pill, lastMergedBranch!)
+    );
   } else {
     pillsToProcess.forEach(({ pill, originalText }) =>
       restoreOriginalPill(pill, originalText)
@@ -130,77 +140,74 @@ async function main() {
 }
 
 function restoreOriginalPill(pill: HTMLElement, text: string | null) {
-    const container = pill.querySelector<HTMLElement>('.nprt-text-container');
-    if (container) {
-        const intervalId = animationIntervals.get(container);
-        if (intervalId !== undefined) {
-            clearInterval(intervalId);
-            animationIntervals.delete(container);
-        }
-        pill.replaceChild(document.createTextNode(text || ''), container);
+  const container = pill.querySelector<HTMLElement>(".nprt-text-container");
+  if (container) {
+    const intervalId = animationIntervals.get(container);
+    if (intervalId !== undefined) {
+      clearInterval(intervalId);
+      animationIntervals.delete(container);
     }
-    pill.classList.remove("nprt-hijacked");
+    pill.replaceChild(document.createTextNode(text || ""), container);
+  }
+  pill.classList.remove("nprt-hijacked");
 }
 
 function showLoadingState(pill: HTMLElement, textNode: Node) {
-    const loadingContainer = document.createElement('span');
-    loadingContainer.classList.add('nprt-text-container');
-    
-    pill.replaceChild(loadingContainer, textNode);
+  const loadingContainer = document.createElement("span");
+  loadingContainer.classList.add("nprt-text-container");
 
-    loadingContainer.appendChild(document.createTextNode(' Merged into'));
-    const dot1 = document.createElement('span');
-    dot1.style.visibility = 'hidden';
-    dot1.textContent = '.';
-    const dot2 = document.createElement('span');
-    dot2.style.visibility = 'hidden';
-    dot2.textContent = '.';
-    const dot3 = document.createElement('span');
-    dot3.style.visibility = 'hidden';
-    dot3.textContent = '.';
-    loadingContainer.appendChild(dot1);
-    loadingContainer.appendChild(dot2);
-    loadingContainer.appendChild(dot3);
+  pill.replaceChild(loadingContainer, textNode);
 
-    const dots = [dot1, dot2, dot3];
-    let visibleDots = 0;
+  loadingContainer.appendChild(document.createTextNode(" Merged into"));
+  const dot1 = document.createElement("span");
+  dot1.style.visibility = "hidden";
+  dot1.textContent = ".";
+  const dot2 = document.createElement("span");
+  dot2.style.visibility = "hidden";
+  dot2.textContent = ".";
+  const dot3 = document.createElement("span");
+  dot3.style.visibility = "hidden";
+  dot3.textContent = ".";
+  loadingContainer.appendChild(dot1);
+  loadingContainer.appendChild(dot2);
+  loadingContainer.appendChild(dot3);
 
-    const updateDots = () => {
-        dots.forEach((dot, index) => {
-            dot.style.visibility = index < visibleDots ? 'visible' : 'hidden';
-        });
-        visibleDots = (visibleDots + 1) % 4;
-    }
+  const dots = [dot1, dot2, dot3];
+  let visibleDots = 0;
 
-    updateDots();
-    const intervalId = window.setInterval(updateDots, 500);
-    animationIntervals.set(loadingContainer, intervalId);
+  const updateDots = () => {
+    dots.forEach((dot, index) => {
+      dot.style.visibility = index < visibleDots ? "visible" : "hidden";
+    });
+    visibleDots = (visibleDots + 1) % 4;
+  };
+
+  updateDots();
+  const intervalId = window.setInterval(updateDots, 500);
+  animationIntervals.set(loadingContainer, intervalId);
 }
 
 function showErrorState(pill: HTMLElement, message: string) {
   // TODO: Improve
-    const container = pill.querySelector<HTMLElement>('.nprt-text-container');
-    if (container) {
-        const intervalId = animationIntervals.get(container);
-        if (intervalId !== undefined) {
-            clearInterval(intervalId);
-            animationIntervals.delete(container);
-        }
-        container.textContent = ` ${message}`;
+  const container = pill.querySelector<HTMLElement>(".nprt-text-container");
+  if (container) {
+    const intervalId = animationIntervals.get(container);
+    if (intervalId !== undefined) {
+      clearInterval(intervalId);
+      animationIntervals.delete(container);
     }
+    container.textContent = ` ${message}`;
+  }
 }
 
 function showSuccessState(pill: HTMLElement, mergedBranch: string) {
-    const container = pill.querySelector<HTMLElement>('.nprt-text-container');
-    if(container) {
-        const intervalId = animationIntervals.get(container);
-        if (intervalId !== undefined) {
-            clearInterval(intervalId);
-            animationIntervals.delete(container);
-        }
-        container.textContent = " Merged into " + mergedBranch;
+  const container = pill.querySelector<HTMLElement>(".nprt-text-container");
+  if (container) {
+    const intervalId = animationIntervals.get(container);
+    if (intervalId !== undefined) {
+      clearInterval(intervalId);
+      animationIntervals.delete(container);
     }
+    container.textContent = " Merged into " + mergedBranch;
+  }
 }
-
-main();
-document.addEventListener("turbo:load", main);
