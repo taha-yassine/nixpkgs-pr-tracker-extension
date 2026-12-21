@@ -1,0 +1,160 @@
+name: Publish extension
+
+on:
+  release:
+    types: [published]
+
+concurrency:
+  group: publish-extension
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.number }}
+    steps:
+      - name: Check out the released revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.9.0
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Check release version
+        id: version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          pnpm check:release-version
+          echo "number=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build and zip packages
+        run: |
+          pnpm zip
+          pnpm zip:firefox
+
+      - name: Attach packages to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release upload "${{ github.event.release.tag_name }}"
+          .output/*-chrome.zip .output/*-firefox.zip
+          --clobber
+
+      - name: Upload Chrome package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chrome-package
+          path: .output/nixpkgs-pr-tracker-${{ steps.version.outputs.number }}-chrome.zip
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Upload Firefox package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: firefox-package
+          path: |
+            .output/nixpkgs-pr-tracker-${{ steps.version.outputs.number }}-firefox.zip
+            .output/nixpkgs-pr-tracker-${{ steps.version.outputs.number }}-sources.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-chrome:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the released revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.9.0
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download Chrome package artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: chrome-package
+          path: .output
+
+      - name: Submit to the Chrome Web Store
+        env:
+          CHROME_EXTENSION_ID: dfegdjaaeknfijoampgepckelacpblje
+          CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
+          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+        run: >-
+          pnpm wxt submit
+          --chrome-zip ".output/nixpkgs-pr-tracker-${{ needs.build.outputs.version }}-chrome.zip"
+
+  publish-firefox:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the released revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.9.0
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download Firefox package artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: firefox-package
+          path: .output
+
+      - name: Submit to Firefox Add-ons
+        env:
+          FIREFOX_EXTENSION_ID: nixpkgs-pr-tracker@tahayassine.me
+          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+        run: >-
+          pnpm wxt submit
+          --firefox-zip ".output/nixpkgs-pr-tracker-${{ needs.build.outputs.version }}-firefox.zip"
+          --firefox-sources-zip ".output/nixpkgs-pr-tracker-${{ needs.build.outputs.version }}-sources.zip"

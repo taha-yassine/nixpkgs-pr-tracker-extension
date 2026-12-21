@@ -10,6 +10,7 @@
     "build:firefox": "wxt build -b firefox",
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox",
+    "check:release-version": "node scripts/check-release-version.mjs",
     "postinstall": "wxt prepare"
   },
   "devDependencies": {
