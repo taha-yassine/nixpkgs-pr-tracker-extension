@@ -4,7 +4,7 @@ type PR = {
   merged: boolean;
   base: string;
   merge_commit_sha: string;
-}; 
+};
 
 type ApiError = {
   status: number;
@@ -35,10 +35,12 @@ export async function getPRDetails(pr: string): Promise<ApiResult<PR>> {
   );
 
   if (!response.ok) {
-    const rateLimitRemainingHeader = response.headers.get('x-ratelimit-remaining');
-    return { 
-        status: response.status, 
-        rateLimitRemaining: rateLimitRemainingHeader ? parseInt(rateLimitRemainingHeader) : null
+    const rateLimitRemainingHeader = response.headers.get("x-ratelimit-remaining");
+    return {
+      status: response.status,
+      rateLimitRemaining: rateLimitRemainingHeader
+        ? parseInt(rateLimitRemainingHeader)
+        : null,
     };
   }
 
@@ -60,16 +62,18 @@ export async function isCommitInBranch(
   const headers = await getAuthHeaders();
   const url = `https://api.github.com/repos/nixos/nixpkgs/compare/${branch}...${commit}`;
   const response = await fetch(url, { headers });
-  
+
   if (response.status === 404) {
     return false;
   }
 
   if (!response.ok) {
-    const rateLimitRemainingHeader = response.headers.get('x-ratelimit-remaining');
-    return { 
-        status: response.status, 
-        rateLimitRemaining: rateLimitRemainingHeader ? parseInt(rateLimitRemainingHeader) : null
+    const rateLimitRemainingHeader = response.headers.get("x-ratelimit-remaining");
+    return {
+      status: response.status,
+      rateLimitRemaining: rateLimitRemainingHeader
+        ? parseInt(rateLimitRemainingHeader)
+        : null,
     };
   }
 
@@ -78,4 +82,4 @@ export async function isCommitInBranch(
     return true;
   }
   return false;
-} 
+}
