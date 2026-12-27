@@ -1,7 +1,8 @@
 import { defineConfig } from "wxt";
 
 export default defineConfig({
-  manifest: {
+  manifestVersion: 3,
+  manifest: ({ browser }) => ({
     name: "Nixpkgs PR Tracker",
     description: "Shows which branch a Nixpkgs PR is merged into.",
     permissions: ["storage"],
@@ -15,10 +16,14 @@ export default defineConfig({
       48: "icons/icon48.png",
       128: "icons/icon128.png",
     },
-    browser_specific_settings: {
-      gecko: {
-        id: "nixpkgs-pr-tracker@tahayassine.me",
-      },
-    },
-  },
+    ...(browser === "firefox"
+      ? {
+          browser_specific_settings: {
+            gecko: {
+              id: "nixpkgs-pr-tracker@tahayassine.me",
+            },
+          },
+        }
+      : {}),
+  }),
 });
